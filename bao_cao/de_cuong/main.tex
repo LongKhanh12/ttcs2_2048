@@ -1,0 +1,229 @@
+% Bien dich bang XeLaTeX hoac LuaLaTeX. Tep chinh: main.tex.
+\documentclass[12pt,letterpaper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\IfFontExistsTF{TeX Gyre Heros}{\setsansfont{TeX Gyre Heros}}{\setsansfont{Arial}}
+\IfFontExistsTF{Latin Modern Mono}{\setmonofont{Latin Modern Mono}[Scale=MatchLowercase]}{\setmonofont{Consolas}[Scale=MatchLowercase]}
+\usepackage[margin=0.75in,top=0.72in,bottom=0.7in,headheight=14pt]{geometry}
+\usepackage{graphicx,array,tabularx,ragged2e,enumitem,setspace}
+\usepackage{amsmath,tikz,fancyhdr,caption}
+\usepackage{tocloft}
+\setlength{\cftsecnumwidth}{2.6em}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[unicode,colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue]{hyperref}
+\hypersetup{pdftitle={Đề cương chi tiết thiết kế game 2048 trên Arty A7 35T},pdfauthor={Nguyễn Long Khánh}}
+\setstretch{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.14}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{P}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\setlist[itemize]{leftmargin=1.6em,itemsep=4pt,topsep=3pt,parsep=0pt}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\refname}{Tài liệu tham khảo}
+\captionsetup{font=normalsize,skip=7pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyfoot[R]{Trang \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\emergencystretch=1.5em
+
+% THONG TIN CO THE THAY DOI TAI DAY
+\newcommand{\TenHocVien}{HỌC VIỆN KỸ THUẬT MẬT MÃ}
+\newcommand{\TenKhoa}{KHOA ĐIỆN TỬ VI MẠCH}
+\newcommand{\TenMonHoc}{Thực tập cơ sở 2}
+\newcommand{\TenDeTai}{Thiết kế game 2048 trên kit FPGA Arty A7-35T}
+\newcommand{\HoTen}{Nguyễn Long Khánh}
+\newcommand{\MaSinhVien}{DT070226}
+\newcommand{\LopHoc}{\dotfill}
+\newcommand{\GiangVien}{\dotfill}
+\newcommand{\NgayBaoCao}{Ngày 15 tháng 11 năm 2026}
+
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{0.5cm}
+{\Large \TenHocVien\par}
+\vspace{1.2cm}
+{\Large \TenKhoa\par}
+\vspace{1.0cm}
+\includegraphics[width=4.4cm,height=4.6cm,keepaspectratio]{images/logo_hoc_vien.png}\par
+\vspace{1.5cm}
+\rule{\textwidth}{1pt}\par
+\vspace{0.35cm}
+{\Huge\bfseries Đề cương chi tiết\par}
+\vspace{0.45cm}
+{\Large\bfseries Đề tài: \TenDeTai\par}
+\vspace{0.35cm}
+\rule{\textwidth}{1pt}\par
+\vspace{0.45cm}
+{\Large\bfseries Môn học: \TenMonHoc\par}
+\vspace{0.45cm}
+\begin{minipage}[t]{0.46\textwidth}
+\raggedright
+{\large\itshape Sinh viên thực hiện:}\par
+Họ và tên: \HoTen\par
+MSSV: \MaSinhVien\par
+Lớp: \LopHoc\par
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\textwidth}
+\raggedright
+{\large\itshape Giảng viên hướng dẫn:}\par
+\GiangVien\par
+\end{minipage}
+\vfill
+{\large \NgayBaoCao\par}
+\vspace*{0.1cm}
+\end{titlepage}
+
+\hypersetup{pageanchor=true}
+\pagenumbering{arabic}
+\tableofcontents
+\clearpage
+
+\section{Giới thiệu đề tài}
+Đề cương trình bày kế hoạch thiết kế game 2048 trên kit FPGA Arty A7-35T bằng Verilog. Người chơi sử dụng bốn nút nhấn để dồn ô; hình ảnh, điểm và trạng thái trò chơi được xuất qua Pmod VGA. Thiết kế thực hiện trực tiếp bằng RTL, không dùng MicroBlaze.
+
+\subsection{Lý do chọn đề tài}
+Game 2048 có luật chơi đơn giản nhưng cần kết hợp lưu trữ bàn cờ, dồn và gộp dữ liệu, tính điểm, sinh ô và máy trạng thái. Đề tài giúp vận dụng kiến thức thiết kế mạch số trên FPGA, đồng thời rèn luyện quy trình mô tả RTL, mô phỏng, tổng hợp và thử phần cứng. Giao tiếp VGA và nút nhấn còn giúp tìm hiểu quét pixel, đồng bộ tín hiệu và chống dội.
+
+\subsection{Mục tiêu}
+\begin{itemize}
+\item Hiển thị bàn cờ 4\,$\times$\,4, giá trị các ô, điểm và trạng thái thắng/thua qua VGA.
+\item Điều khiển bốn hướng bằng nút nhấn, có đồng bộ và chống dội; dùng SW0 để chơi lại.
+\item Gộp ô đúng luật, tính điểm và sinh ô 2 hoặc 4 sau lượt đổi bàn; kết thúc khi đạt 2048 hoặc hết nước đi.
+\item Kiểm chứng bằng testbench tự kiểm tra, tạo bitstream và xác nhận hoạt động trên kit khi có đủ phần cứng.
+\end{itemize}
+
+\subsection{Phạm vi và thông số thiết kế}
+Phiên bản đầu dừng khi đạt ô 2048; chưa yêu cầu âm thanh, hoàn tác hoặc lưu điểm cao. Bàn cờ dùng 64 bit, mỗi ô lưu số mũ bằng 4 bit: mã 0 là ô trống, mã $e>0$ biểu diễn $2^e$. Tần số khung VGA được tính theo
+\begin{equation}
+f_{\text{khung}}=\frac{f_{\text{pixel}}}{H_{\text{tổng}}V_{\text{tổng}}}
+=\frac{25.200.000}{800\times525}=60\,\text{Hz}.
+\end{equation}
+Thông số chính được tóm tắt trong Bảng~\ref{tab:spec}.
+\begin{table}[!ht]
+\centering\small
+\begin{tabularx}{0.96\textwidth}{|P{0.30\textwidth}|Y|}\hline
+\textbf{Thông số}&\textbf{Giá trị sử dụng}\\\hline
+Kit FPGA&Arty A7-35T, part \texttt{xc7a35ticsg324-1L}.\\\hline
+Clock&Đầu vào 100 MHz; clock pixel 25,2 MHz bằng MMCM.\\\hline
+VGA&640\,$\times$\,480, tổng 800\,$\times$\,525; RGB444; HS/VS tích cực thấp.\\\hline
+Phần cứng hiển thị&Pmod VGA, J1 nối JB và J2 nối JC; kit không có đầu VGA trực tiếp.\\\hline
+Bàn cờ và điểm&Bàn 64 bit, điểm 32 bit; thắng tại ô 2048.\\\hline
+Điều khiển&BTN0/1/2/3: trái/phải/lên/xuống; SW0 chơi lại.\\\hline
+Ngôn ngữ và công cụ&Verilog; AMD Vivado 2026.1.\\\hline
+Kiểm chứng&Testbench tự kiểm tra và waveform; chưa tích hợp VIO/ILA.\\\hline
+\end{tabularx}
+\caption{Thông số thiết kế}\label{tab:spec}
+\end{table}
+\clearpage
+
+\section{Cấu trúc báo cáo}
+Báo cáo dự kiến gồm hai chương chính và phần kết luận như Bảng~\ref{tab:report}.
+\begin{table}[!ht]
+\centering\small
+\begin{tabularx}{\textwidth}{|P{0.21\textwidth}|Y|P{0.28\textwidth}|}\hline
+\textbf{Phần}&\textbf{Nội dung chính}&\textbf{Hình, bảng dự kiến}\\\hline
+1. Cơ sở lý thuyết&FPGA, Arty A7, Verilog; luật 2048, mã hóa bàn; đồng bộ và chống dội; VGA, FSM và LFSR.&Bảng thông số và timing; minh họa bàn cờ, giao diện.\\\hline
+2. Thiết kế và kiểm chứng&Sơ đồ khối và chức năng module; lưu đồ thuật toán; mã quan trọng; testbench, waveform; XDC, tài nguyên và timing; thử kit.&Sơ đồ khối; lưu đồ; đoạn mã Verilog; waveform; bảng kết quả; ảnh kit sau khi thử.\\\hline
+Kết luận&Đối chiếu mục tiêu, kết quả đạt được, hạn chế và hướng phát triển.&Bảng kết quả và tiến độ.\\\hline
+Phụ lục&Mã nguồn, testbench, XDC và script dựng dự án.&Danh sách tệp và mã nguồn.\\\hline
+\end{tabularx}
+\caption{Cấu trúc báo cáo}\label{tab:report}
+\end{table}
+
+\section{Kiến trúc hệ thống và phân chia module}
+Nút nhấn sau đồng bộ và chống dội tạo lệnh cho bộ game. FSM dồn và gộp bốn hàng hoặc cột, sinh ô nếu bàn đổi rồi công bố kết quả. Khối hiển thị chụp bàn và điểm trong khoảng trống dọc, vẽ RGB theo tọa độ. RGB và HS/VS được đăng ký cùng một chu kỳ trước khi đưa tới Pmod VGA. Các khối dùng chung clock 25,2 MHz.
+
+\begin{figure}[!ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth,box/.style={draw,rounded corners=2pt,align=center,font=\small,minimum width=3cm,minimum height=1cm},every path/.style={thick}]
+\node[box] (buttons) at (0,0) {Nút nhấn\\SW0};
+\node[box] (debounce) at (3.8,0) {Đồng bộ\\và chống dội};
+\node[box] (game) at (7.6,0) {\texttt{game\_2048}\\\texttt{move\_2048}};
+\node[box] (snapshot) at (11.4,0) {Chụp bàn\\và điểm};
+\node[box] (timing) at (0,-2.3) {\texttt{vga\_timing}\\$x$, $y$, active};
+\node[box] (render) at (3.8,-2.3) {\texttt{renderer\_2048}\\Tạo RGB};
+\node[box] (regs) at (7.6,-2.3) {Thanh ghi\\RGB, HS, VS};
+\node[box] (pmod) at (11.4,-2.3) {Pmod VGA\\Màn hình};
+\draw[->] (buttons)--(debounce);\draw[->] (debounce)--(game);\draw[->] (game)--(snapshot);
+\draw[->] (timing)--(render);\draw[->] (render)--(regs);\draw[->] (regs)--(pmod);
+\draw[->] (snapshot.south)--++(0,-0.85)-| (render.north);
+\draw[->] (timing.south)--++(0,-0.6)-| (regs.south);
+\draw[->] (timing.north)--++(0,1)-| ([xshift=-0.4cm,yshift=-0.25cm]snapshot.west)--([yshift=-0.25cm]snapshot.west);
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (5.5,-0.8) {frame\_blank};
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (8,-1.35) {Bàn, điểm và cờ};
+\node[font=\scriptsize,fill=white,inner sep=1pt] at (4,-3.4) {HS và VS};
+\end{tikzpicture}}
+\caption{Sơ đồ khối chức năng game 2048}\label{fig:blocks}
+\end{figure}
+Chức năng và giao tiếp từng module được tóm tắt trong Bảng~\ref{tab:modules}. Đây là sơ đồ giải thích RTL hiện có; không phải sơ đồ chứa VIO/ILA.
+\clearpage
+
+\begin{table}[!ht]
+\centering\small
+\begin{tabularx}{\textwidth}{|P{0.25\textwidth}|Y|P{0.27\textwidth}|}\hline
+\textbf{Module}&\textbf{Chức năng}&\textbf{Ngõ vào/ra chính}\\\hline
+\texttt{clock\_25m2}&Tạo clock pixel và tín hiệu khóa.&100 MHz $\rightarrow$ 25,2 MHz, \texttt{locked}.\\\hline
+\texttt{debounce}&Đồng bộ, chống dội 10 ms, tạo xung nhấn.&Nút/SW0 $\rightarrow$ mức ổn định, xung.\\\hline
+\texttt{move\_2048}&Dồn và gộp một hàng bốn ô, tính điểm tăng.&Hàng 16 bit $\rightarrow$ hàng mới, điểm.\\\hline
+\texttt{game\_2048}&FSM, xử lý bốn hướng, sinh ô, điểm và kết thúc.&Lệnh/hướng $\rightarrow$ bàn, điểm, cờ.\\\hline
+\texttt{vga\_timing}&Đếm pixel/dòng, tạo vùng hiển thị và đồng bộ.&Clock/reset $\rightarrow$ $x$, $y$, active, HS/VS.\\\hline
+\texttt{renderer\_2048}&Vẽ ô, số, điểm và trạng thái.&Tọa độ, bàn/điểm $\rightarrow$ RGB444.\\\hline
+\texttt{arty\_2048\_top}, XDC&Kết nối module, chụp khung, đăng ký ngõ ra và gán chân.&Clock, nút, SW0 $\rightarrow$ VGA, LED.\\\hline
+\end{tabularx}
+\caption{Phân chia module}\label{tab:modules}
+\end{table}
+
+\section{Phương pháp kiểm thử}
+Các testbench tạo clock, reset, dữ liệu thử và so sánh với mô hình tham chiếu. Khi sai, \texttt{\$fatal} báo lỗi; khi hoàn tất, cờ \texttt{test\_passed} xác nhận đạt. Sau mô phỏng, thiết kế được tổng hợp, triển khai và kiểm tra timing/DRC trước khi tạo bitstream.
+\begin{table}[!ht]
+\centering\small
+\begin{tabularx}{\textwidth}{|P{0.06\textwidth}|P{0.28\textwidth}|Y|}\hline
+\textbf{Mã}&\textbf{Nội dung kiểm tra}&\textbf{Tiêu chí đạt}\\\hline
+T1&Gộp hàng&Hàng và điểm đúng; không gộp lặp trong cùng lượt.\\\hline
+T2&Bốn hướng&Dồn đúng trái, phải, lên, xuống, kể cả khi có ô trống.\\\hline
+T3&Sinh ô&Khởi tạo hai ô; lượt đổi bàn sinh một ô; lượt không đổi không sinh.\\\hline
+T4&Điểm và kết thúc&Điểm đúng; đạt 2048 thì thắng; hết nước thì thua và khóa lệnh.\\\hline
+T5&VGA&Đúng 800\,$\times$\,525; active 640\,$\times$\,480; HS thấp 96 pixel, VS thấp 2 dòng.\\\hline
+T6&Bộ vẽ&Màu, số và điểm đúng; RGB đen ngoài vùng hiển thị.\\\hline
+T7&Nút và tích hợp&Mỗi lần nhấn một lượt; SW0 reset; chụp bàn và căn pha RGB/sync đúng.\\\hline
+T8&Thử trên kit&Màn hình nhận VGA ổn định; nút và reset đúng; chơi được nhiều ván.\\\hline
+\end{tabularx}
+\caption{Các nhóm kiểm tra và tiêu chí đạt}\label{tab:tests}
+\end{table}
+
+\clearpage
+
+\section{Kế hoạch thực hiện}
+\begin{table}[!ht]
+\centering\small
+\begin{tabularx}{\textwidth}{|P{0.13\textwidth}|Y|P{0.26\textwidth}|}\hline
+\textbf{Giai đoạn}&\textbf{Nội dung công việc}&\textbf{Sản phẩm}\\\hline
+T3&Rà soát luật 2048; hoàn thiện RTL các module và testbench; lập đề cương chi tiết.&RTL, testbench, đề cương.\\\hline
+T4&Mở rộng ca thử gộp ô, sinh ô, điểm và thắng/thua; hoàn thiện giao diện VGA.&Bộ kiểm thử mở rộng, giao diện VGA.\\\hline
+T5&Tích hợp module top và XDC; tổng hợp, triển khai và kiểm tra timing.&Dự án Vivado, file bitstream.\\\hline
+T6&Nạp FPGA, kết nối Pmod VGA; kiểm tra màn hình, nút nhấn và reset.&Kết quả thực nghiệm, ảnh demo.\\\hline
+T7&Tổng hợp số liệu, đánh giá kết quả và hoàn thiện báo cáo.&Báo cáo đồ án, video demo.\\\hline
+\end{tabularx}
+\caption{Kế hoạch triển khai đề tài game 2048}\label{tab:plan}
+\end{table}
+
+\section{Tiến độ hiện tại}\label{sec:progress}
+\begin{itemize}
+\item Đã có sơ đồ khối và RTL Verilog cho luật chơi 2048, nút nhấn, VGA và giao diện.
+\item Năm testbench đã đạt trên Vivado Simulator và Icarus Verilog, gồm 20.736 tổ hợp gộp hàng và 4.010 kiểm tra game; đã kiểm một khung VGA đầy đủ.
+\item Đã tạo bitstream cho Arty A7-35T. Sau route: 2.002 LUT, 466 flip-flop; WNS 4,965 ns, WHS 0,106 ns; DRC không có mục vi phạm.
+\item Đang chuẩn bị bước thử phần cứng: Pmod VGA, cáp, màn hình và kiểm tra nhiều ván trên kit. Chưa xác nhận hoạt động thực tế, chưa tích hợp VIO/ILA.
+\end{itemize}
+Hình giao diện và dạng sóng hiện có là kết quả mô phỏng; ảnh kit và video demo sẽ bổ sung sau khi thử phần cứng.
+
+\end{document}

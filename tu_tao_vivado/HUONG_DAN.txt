@@ -1,0 +1,93 @@
+TỰ TẠO PROJECT GAME 2048 TRÊN VIVADO
+
+1. BA FILE CẦN DÙNG
+
+design_2048.v             -> Design Sources
+tb_2048.v                 -> Simulation Sources
+arty_a7_35t_pmod_vga.xdc   -> Constraints
+
+design_2048.v chứa đủ bảy module Verilog. Giữ toàn bộ file, không cần tạo
+riêng từng module. Top phần cứng là arty_2048_top.
+tb_2048.v chứa năm bộ kiểm thử độc lập. Top mô phỏng mặc định là tb_2048.
+
+2. TẠO PROJECT BẰNG GIAO DIỆN
+
+- Giải nén vào thư mục ngắn, ví dụ C:/FPGA/arty_a7_2048_tu_tao.
+- Vivado -> Create Project. Chọn tên, ví dụ game_2048.
+- Chọn RTL Project và Do not specify sources at this time.
+- Trong Parts, chọn chính xác xc7a35ticsg324-1L, rồi Finish.
+- Chọn ngôn ngữ Verilog trong Project Settings nếu cần.
+- Add Sources -> Add or create design sources -> Add Files -> design_2048.v.
+- Add Sources -> Add or create simulation sources -> Add Files -> tb_2048.v.
+- Add Sources -> Add or create constraints -> Add Files -> arty_a7_35t_pmod_vga.xdc.
+- Nên chọn Copy sources into project khi thêm các file.
+- Trong Sources, đặt arty_2048_top làm top của Design Sources;
+  đặt tb_2048 làm top của Simulation Sources.
+
+Nếu muốn tự gõ/dán mã: chọn Create File thay vì Add Files, tạo đúng loại
+Verilog hoặc XDC, rồi thay toàn bộ nội dung mẫu bằng nội dung file được cung cấp.
+Không thêm cả bộ bảy file RTL cũ cùng design_2048.v vì sẽ trùng tên module.
+
+3. THIẾT LẬP MÔ PHỎNG
+
+Sau khi thêm đủ file, dán vào Tcl Console:
+
+set_property top arty_2048_top [get_filesets sources_1]
+set_property top tb_2048 [get_filesets sim_1]
+set_property verilog_define {SIMULATION} [get_filesets sim_1]
+set_property xsim.simulate.runtime {all} [get_filesets sim_1]
+update_compile_order -fileset sources_1
+update_compile_order -fileset sim_1
+
+SIMULATION chỉ thuộc sim_1: nó chọn mô hình clock cho kiểm tra chức năng.
+Khi tổng hợp, sources_1 dùng MMCM/BUFG thật. Không thêm `define SIMULATION
+vào đầu file design và không đặt macro này cho sources_1.
+
+Run Simulation -> Run Behavioral Simulation.
+Tcl Console phải có PASS tb_2048 khi top hoàn tất.
+Nếu tự dừng ở thời gian mặc định, nhập run all trong Tcl Console của mô phỏng.
+
+tb_2048 cố ý dùng thời gian chống dội ngắn và nạp tọa độ để thử biên.
+Nó kết thúc sau khoảng 18 microsecond mô phỏng và không quét ảnh đầy đủ.
+
+4. CHẠY CÁC BỘ KIỂM THỬ KHÁC
+
+Đóng phiên mô phỏng trước, đổi top của sim_1 rồi Run Behavioral Simulation:
+
+tb_move_2048       : 20.736 tổ hợp hàng, kết quả gộp và điểm.
+tb_game_2048       : 4.010 kiểm tra khởi tạo, ca biên và nước đi.
+tb_vga_timing      : một khung 800 x 525, active và HS/VS.
+tb_renderer_2048   : màu, nét số và điểm thập phân.
+
+Ví dụ đổi top:
+set_property top tb_game_2048 [get_filesets sim_1]
+
+Mỗi lần chỉ chọn một top. Các module testbench độc lập không gọi nhau.
+Trên cửa sổ waveform, xem board dạng hexadecimal: mỗi nibble là số mũ,
+mã 1=2, mã 2=4, mã 11=2048; nibble thấp là ô đầu tiên.
+
+5. TỔNG HỢP VÀ TẠO FILE NẠP
+
+- Design top: arty_2048_top.
+- Run Synthesis -> Run Implementation -> Generate Bitstream.
+- Kiểm tra timing và DRC. Nạp .bit qua Hardware Manager khi đã nối phần cứng.
+- Không cần tự thêm Clocking Wizard: MMCM đã có trong mã design_2048.v.
+- Không cần Vitis, MicroBlaze, Block Design, VIO hoặc ILA cho bản này.
+
+6. ĐẤU NỐI VÀ ĐIỀU KHIỂN
+
+XDC áp dụng Arty A7-35T Rev. D/E với Digilent Pmod VGA:
+Pmod VGA J1 nối JB; J2 nối JC, cáp 2x6 đủ 12 dây nối thẳng đúng số chân.
+Kiểm tra chiều chân 1, GND và nguồn 3,3 V theo tài liệu module.
+Arty không có đầu VGA sẵn; cần Pmod VGA để chuyển đổi tín hiệu màu.
+
+BTN0 trái, BTN1 phải, BTN2 lên, BTN3 xuống. SW0 bật rồi tắt để chơi lại.
+Màn hình VGA 640x480, clock pixel 25,2 MHz, khung danh định 60 Hz.
+Bản chơi dừng khi đạt 2048 hoặc hết nước đi.
+
+Mã là phiên bản đã mô phỏng và dựng bitstream trong dự án trước;
+gói này chỉ ghép các module vào hai file để thêm bằng tay cho thuận tiện.
+Chưa có xác nhận game chạy trên kit/màn hình thật.
+
+Tài liệu thao tác Vivado:
+https://docs.amd.com/r/en-US/ug895-vivado-system-level-design-entry/Creating-an-RTL-Project
