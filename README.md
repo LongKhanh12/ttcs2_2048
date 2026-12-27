@@ -59,9 +59,9 @@ Kit Arty A7-35T, Digilent Pmod VGA, màn hình VGA và cáp kết nối. Nối *
 | `sim/` | Các testbench kiểm thử |
 | `constraints/` | File XDC gán chân Arty A7-35T và Pmod VGA |
 | `scripts/` | Tcl tạo project, build và chạy mô phỏng |
-| `tu_tao_vivado/` | Bộ code gộp và hướng dẫn tự tạo project trong Vivado |
+| `vivado_sources/` | Bộ mã gộp và hướng dẫn tạo project trong Vivado |
 | `docs/` | Đấu nối, kết quả kiểm tra và báo cáo công cụ |
-| `bao_cao/` | Báo cáo tiến độ, hình và đề cương LaTeX |
+| `bao_cao/` | Báo cáo đầy đủ, mã LaTeX, hình và đề cương |
 
 ## Tạo project trong Vivado
 
@@ -71,7 +71,7 @@ Chọn FPGA **xc7a35ticsg324-1L**, top thiết kế `arty_2048_top` và top mô 
 source {C:/duong-dan/ttcs2_2048/scripts/create_project.tcl}
 ```
 
-Thay đường dẫn bằng vị trí repository thực tế. Project được tạo trong `build/vivado/`; chạy Behavioral Simulation hoặc Synthesis → Implementation → Generate Bitstream. Để tự thêm file thủ công, xem `tu_tao_vivado/HUONG_DAN.txt`. Không thêm đồng thời bộ code gộp và các file trong `rtl/` vì trùng module.
+Thay đường dẫn bằng vị trí repository thực tế. Project được tạo trong `build/vivado/`; chạy Behavioral Simulation hoặc Synthesis → Implementation → Generate Bitstream. Để tự thêm file thủ công, xem `vivado_sources/HUONG_DAN.txt`. Không thêm đồng thời bộ code gộp và các file trong `rtl/` vì trùng module.
 
 ## Kết quả
 
@@ -81,6 +81,6 @@ Thay đường dẫn bằng vị trí repository thực tế. Project được t
 
 ## Báo cáo
 
-- [Báo cáo tiến độ](bao_cao/Bao_cao_tien_do_Game_2048_Arty_A7.docx)
+- [Báo cáo đầy đủ PDF](bao_cao/bao_cao_latex/main.pdf) và [nguồn LaTeX](bao_cao/bao_cao_latex/main.tex) (biên dịch bằng XeLaTeX).
 - [Đề cương PDF](bao_cao/de_cuong/DT070226-Nguyen_Long_Khanh.pdf) và [nguồn LaTeX](bao_cao/de_cuong/main.tex)
 - [Sơ đồ khối](bao_cao/hinh/01_so_do_khoi.png), [lưu đồ](bao_cao/hinh/02_luu_do_luot_di.png), hình sóng trong `bao_cao/hinh/`.

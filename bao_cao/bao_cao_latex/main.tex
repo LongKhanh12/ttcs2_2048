@@ -1,0 +1,207 @@
+% Bien dich bang XeLaTeX; tep chinh main.tex
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{graphicx,amsmath,array,tabularx,booktabs,float,setspace,caption,enumitem,hyperref,listings,xcolor}
+\hypersetup{unicode,colorlinks=true,linkcolor=black,urlcolor=blue}
+\setstretch{1.3}
+\setlength{\parindent}{1.2cm}
+\setlength{\parskip}{3pt}
+\emergencystretch=2em
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
+\renewcommand{\listtablename}{DANH MỤC BẢNG}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\chaptername}{Chương}
+\renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+\captionsetup{font=small,skip=6pt}
+\lstset{language=Verilog,basicstyle=\ttfamily\small,breaklines=true,frame=single,columns=fullflexible,showstringspaces=false}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+{\large HỌC VIỆN KỸ THUẬT MẬT MÃ\\ KHOA ĐIỆN TỬ VI MẠCH\par}
+\vspace{1cm}
+\includegraphics[width=3.6cm]{hinh/logo_hoc_vien.png}\par
+\vspace{1.3cm}
+{\LARGE\bfseries BÁO CÁO THỰC TẬP CƠ SỞ 2\par}
+\vspace{1cm}
+{\Large\bfseries THIẾT KẾ GAME 2048 HIỂN THỊ VGA TRÊN KIT FPGA ARTY A7-35T\par}
+\vspace{1.8cm}
+\begin{tabular}{ll}
+Sinh viên thực hiện: & Nguyễn Long Khánh \\
+Mã sinh viên: & DT070226 \\
+Lớp: & ........................................ \\
+Giảng viên hướng dẫn: & ........................................
+\end{tabular}
+\vfill
+{\large Hà Nội, năm ............\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\chapter*{MỞ ĐẦU}\addcontentsline{toc}{chapter}{MỞ ĐẦU}
+Thiết kế trên FPGA cho phép xây dựng các khối xử lý hoạt động song song, với cấu trúc và thời gian đáp ứng được xác định ở mức phần cứng. Đề tài lựa chọn trò chơi 2048 vì luật chơi dễ tiếp cận nhưng vẫn đòi hỏi quản lý dữ liệu, điều khiển theo trạng thái, xử lý đầu vào và hiển thị hình ảnh.
+
+Mục tiêu là thiết kế hệ thống game trên kit Arty A7-35T bằng Verilog, hiển thị bàn cờ và điểm qua VGA, điều khiển bằng nút nhấn và kiểm tra bằng mô phỏng cũng như thực nghiệm. Báo cáo gồm hai chương: chương 1 trình bày cơ sở lý thuyết; chương 2 mô tả thiết kế, thuật toán, kiểm thử và kết quả triển khai. Phần kết luận nêu kết quả đạt được và công việc tiếp theo.
+
+\chapter{CƠ SỞ LÝ THUYẾT}
+\section{FPGA và thiết kế RTL}
+FPGA là mạch tích hợp có thể cấu hình sau sản xuất. Các khối logic lập trình được, phần tử nhớ, mạng liên kết và chân vào/ra cho phép thực hiện nhiều mạch số trong cùng một thiết bị. Kit Arty A7-35T sử dụng FPGA Artix-7; thiết kế này chọn part \texttt{xc7a35ticsg324-1L}.
+
+Mô tả mức truyền thanh ghi (RTL) biểu diễn dữ liệu lưu trong thanh ghi và logic xử lý giữa chúng. Ngôn ngữ Verilog mô tả cấu trúc và hành vi mạch. Trong quy trình Vivado, mã RTL được mô phỏng, tổng hợp thành tài nguyên FPGA, đặt và nối mạch, kiểm tra thời gian rồi tạo bitstream để nạp vào thiết bị. Testbench chỉ dùng cho mô phỏng, không phải mạch triển khai.
+
+\section{Luật chơi 2048}
+Bàn cờ gồm 16 ô, sắp thành bốn hàng và bốn cột. Mỗi lượt, người chơi chọn một trong bốn hướng. Các ô khác rỗng dồn theo hướng đó; hai ô bằng nhau kề nhau sau khi dồn được gộp thành ô có giá trị gấp đôi. Mỗi ô chỉ gộp một lần trong một lượt. Ví dụ, hàng $[2,2,2,2]$ dồn trái thành $[4,4,0,0]$, trước khi sinh ô mới. Điểm tăng bằng tổng giá trị các ô mới gộp.
+
+Sau lượt làm bàn cờ thay đổi, một ô trống nhận giá trị 2 hoặc 4. Nếu nước đi không làm thay đổi bàn cờ thì không sinh ô. Người chơi thắng khi tạo được ô 2048; thua khi bàn đầy và không còn hai ô bằng nhau kề ngang hoặc dọc. Phiên bản này dừng nhận nước đi sau khi thắng hoặc thua.
+
+\section{Biểu diễn dữ liệu và máy trạng thái}
+Mỗi ô lưu bằng bốn bit theo số mũ: mã 0 biểu diễn ô trống, còn mã $e>0$ biểu diễn giá trị $2^e$. Như vậy giá trị 2, 4, 8 và 2048 lần lượt được mã hóa bằng 1, 2, 3 và 11. Bàn cờ gồm 16 ô được lưu trong 64 bit; ô hàng $r$, cột $c$ có chỉ số $n=4r+c$ và chiếm \texttt{board[n*4 +: 4]}.
+
+Máy trạng thái hữu hạn (FSM) điều phối trình tự của một lượt: chờ lệnh, xử lý từng hàng hoặc cột, kiểm tra thay đổi, sinh ô mới và cập nhật kết quả. Việc tách xử lý một dòng bốn ô khỏi bộ điều khiển làm giảm sự lặp lại khi xử lý bốn hướng.
+
+\section{Giao tiếp VGA}
+VGA quét tuần tự các pixel theo hàng, sau đó lần lượt quét các hàng của khung hình. Hai tín hiệu đồng bộ HS và VS đánh dấu thời điểm đồng bộ ngang và dọc; tín hiệu màu RGB chỉ được phát trong vùng hiển thị. Các khoảng porch và đồng bộ tạo thời gian chuyển giữa các hàng và khung.
+
+Thiết kế dùng vùng hiển thị $640\times480$ pixel, tổng $800\times525$ chu kỳ pixel mỗi khung. Xung pixel 25,2 MHz cho tần số khung danh định:
+\begin{equation}
+f_{\mathrm{khung}}=\frac{25\,200\,000}{800\times525}=60\ \mathrm{Hz}.
+\end{equation}
+Tín hiệu màu được xuất dưới dạng RGB444 tới Pmod VGA; mạch điện trở trên Pmod chuyển thành tín hiệu màu analog cho màn hình. Kit Arty A7 không tích hợp trực tiếp đầu nối VGA.
+
+\section{Đồng bộ và chống dội nút nhấn}
+Nút nhấn cơ học có thể dao động nhiều lần khi đóng hoặc mở tiếp điểm. Tín hiệu cũng không đồng bộ với clock FPGA. Thiết kế đưa tín hiệu qua hai tầng đồng bộ, sau đó yêu cầu trạng thái mới ổn định trong 252.000 chu kỳ xung 25,2 MHz, tương ứng khoảng 10 ms. Mỗi lần nhấn hợp lệ chỉ tạo một xung điều khiển, tránh phát sinh nhiều lượt khi giữ nút.
+
+\chapter{THIẾT KẾ VÀ KIỂM CHỨNG HỆ THỐNG}
+\section{Yêu cầu và cấu trúc tổng thể}
+Hệ thống gồm kit Arty A7-35T, Pmod VGA, màn hình VGA và máy tính chạy Vivado để nạp bitstream. Clock 100 MHz trên kit được đưa vào MMCM tạo clock pixel 25,2 MHz. Bốn nút nhấn điều khiển hướng; SW0 khởi tạo ván mới. Mọi xử lý game và hiển thị được thực hiện trực tiếp trên FPGA.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\textwidth]{hinh/01_so_do_khoi.png}
+\caption{Sơ đồ các khối chức năng của hệ thống}\label{fig:block}
+\end{figure}
+Trong Hình~\ref{fig:block}, khối tạo clock cung cấp nhịp cho hệ thống; khối lọc nhận nút và công tắc; khối game lưu bàn cờ và điều khiển lượt đi; khối dồn/gộp xử lý một dòng. Bộ tạo thời gian VGA sinh tọa độ và đồng bộ, còn bộ vẽ chuyển dữ liệu bàn cờ thành màu từng pixel. Thiết kế không sử dụng VIO hay MicroBlaze.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{p{3.4cm}Y}\toprule
+\textbf{Module} & \textbf{Chức năng}\\\midrule
+\texttt{arty\_2048\_top} & Kết nối các khối, đầu vào kit, LED và VGA.\\
+\texttt{clock\_25m2} & Dùng MMCM tạo clock pixel và tín hiệu khóa clock.\\
+\texttt{debounce} & Đồng bộ, lọc dội và tạo xung nhấn.\\
+\texttt{game\_2048} & Điều khiển lượt, điểm, sinh ô và trạng thái ván.\\
+\texttt{move\_2048} & Dồn, gộp một dòng bốn ô và tính điểm tăng.\\
+\texttt{vga\_timing} & Tạo tọa độ pixel, vùng hiển thị, HS và VS.\\
+\texttt{renderer\_2048} & Tạo màu nền, lưới, số, điểm và trạng thái.\\\bottomrule
+\end{tabularx}\caption{Các module chính trong thiết kế}\end{table}
+
+\section{Kết nối phần cứng}
+Pmod VGA J1 nối cổng JB của Arty; J2 nối cổng JC, sử dụng hai cáp Pmod 2 hàng 6 chân nối thẳng. Màn hình nối với đầu VGA của Pmod. Các chân màu đỏ và xanh dương nằm trên JB; màu xanh lá và HS, VS nằm trên JC. File XDC gán chuẩn LVCMOS33 và chân cụ thể cho thiết kế.
+\begin{table}[H]\centering\small
+\begin{tabular}{lll}\toprule
+\textbf{Tín hiệu} & \textbf{Chân FPGA} & \textbf{Chức năng}\\\midrule
+CLK100MHZ & E3 & Clock 100 MHz\\
+BTN0, BTN1 & D9, C9 & Trái, phải\\
+BTN2, BTN3 & B9, B8 & Lên, xuống\\
+SW0 & A8 & Reset ván chơi\\
+R[3:0] & C15, D15, E16, E15 & Đỏ qua JB\\
+G[3:0] & V11, V10, V12, U12 & Xanh lá qua JC\\
+B[3:0] & J15, K15, J18, J17 & Xanh dương qua JB\\
+HS, VS & U14, V14 & Đồng bộ qua JC\\\bottomrule
+\end{tabular}\caption{Một số chân sử dụng trên Arty A7-35T}\end{table}
+Gạt SW0 lên 1 rồi về 0 để bắt đầu ván mới. Các công tắc SW1, SW2 và SW3 chưa được dùng. Nên tắt nguồn trước khi đấu nối và kiểm tra đúng chiều chân 1 của hai cổng Pmod.
+
+\section{Lưu đồ và thuật toán}
+\begin{figure}[H]\centering
+\includegraphics[width=0.76\textwidth,height=0.65\textheight,keepaspectratio]{hinh/02_luu_do_luot_di.png}
+\caption{Lưu đồ xử lý một lượt đi}\label{fig:flow}
+\end{figure}
+Sau reset, hệ thống đặt bàn cờ ban đầu gồm hai ô. Khi nhận một xung nhấn, FSM chuyển các hàng hoặc cột về thứ tự xử lý theo hướng đã chọn. Bốn dòng lần lượt qua khối dồn/gộp. Nếu bàn cờ không đổi, FSM trở về trạng thái chờ; nếu thay đổi, điểm được cập nhật, một ô mới được sinh ở vị trí trống, sau đó kết quả được công bố và kiểm tra điều kiện kết thúc. LFSR 16 bit cung cấp giá trị giả ngẫu nhiên để chọn vị trí và giá trị ô mới; tỷ lệ 2 và 4 xấp xỉ 90\% và 10\%.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\textwidth,height=0.65\textheight,keepaspectratio]{hinh/03_thuat_toan_gop_hang.png}
+\caption{Thuật toán dồn và gộp một dòng}\label{fig:merge}
+\end{figure}
+Khối xử lý xét lần lượt từng ô từ phía cần dồn. Ô rỗng được bỏ qua. Nếu ô đang xét bằng ô cuối đã ghi và ô cuối chưa gộp trong lượt này, hai ô được gộp; ngược lại, ô đang xét được thêm vào vị trí kế tiếp. Cờ \texttt{last\_merged} ngăn gộp liên tiếp một ô vừa tạo. Đoạn mã sau trích từ \texttt{move\_2048.v}:
+\begin{lstlisting}
+else if ((cells[used-1] == value) && !last_merged
+         && (value < 15)) begin
+    cells[used-1] = value + 1'b1;
+    score_delta = score_delta + (32'd1 << (value + 1'b1));
+    last_merged = 1;
+end
+\end{lstlisting}
+Vì mỗi ô lưu số mũ, phép tăng mã lên một tương ứng nhân đôi giá trị. Phép dịch trái tính giá trị ô sau gộp để cộng vào điểm. Tham số 15 giới hạn miền biểu diễn bốn bit.
+
+\section{Tạo tín hiệu và hiển thị VGA}
+Bộ đếm ngang chạy từ 0 đến 799; khi kết thúc hàng, bộ đếm dọc tăng từ 0 đến 524. Tín hiệu \texttt{active} xác định vùng ảnh, còn HS và VS tích cực ở mức thấp trong khoảng đồng bộ:
+\begin{lstlisting}
+assign active = x < 640 && y < 480;
+assign hs = !(x >= 656 && x < 752);
+assign vs = !(y >= 490 && y < 492);
+\end{lstlisting}
+Vùng đồng bộ ngang dài 96 chu kỳ pixel; đồng bộ dọc dài hai hàng. Bộ vẽ xác định màu nền, ô, chữ số và điểm theo tọa độ hiện tại. Dữ liệu hiển thị được chụp trong khoảng trống dọc khi khối game không bận, nhằm tránh thay đổi bàn cờ giữa một khung. Các tín hiệu RGB, HS và VS được đăng ký với cùng độ trễ một pixel.
+
+\section{Kiểm thử mô phỏng}
+Các testbench tự tạo tín hiệu kích thích, so sánh đầu ra với kết quả mong đợi và báo PASS khi các kiểm tra hoàn tất. Năm testbench được chạy bằng Vivado Simulator và Icarus Verilog; testbench top còn kiểm tra khởi động, chống dội và đồng bộ hiển thị. \texttt{SIMULATION} chỉ được định nghĩa cho tập mô phỏng để dùng mô hình clock, không dùng khi tổng hợp phần cứng.
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{p{3.8cm}Y}\toprule
+\textbf{Testbench} & \textbf{Nội dung kiểm tra}\\\midrule
+\texttt{tb\_move\_2048} & 20.736 tổ hợp dòng bốn ô; so sánh giá trị và điểm sau gộp.\\
+\texttt{tb\_game\_2048} & 4.010 kiểm tra: khởi tạo, nước đi, sinh ô, thắng/thua và các bàn ngẫu nhiên.\\
+\texttt{tb\_vga\_timing} & Quét đủ 420.000 pixel một khung, đối chiếu vùng ảnh và xung HS/VS.\\
+\texttt{tb\_renderer\_2048} & Kiểm tra màu, chữ số, trạng thái và 1.000 giá trị điểm.\\
+\texttt{tb\_top} & Kiểm tra khởi động, nút, reset và độ trễ tín hiệu hiển thị.\\\bottomrule
+\end{tabularx}\caption{Các bộ kiểm thử mô phỏng}\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{hinh/04_song_gop_o.png}
+\caption{Dạng sóng mô phỏng kiểm tra gộp ô}\label{fig:wave}
+\end{figure}
+Hình~\ref{fig:wave} thể hiện các tín hiệu trong một tình huống kiểm tra gộp ô và cập nhật điểm. Các hình sóng trong báo cáo được dựng từ dữ liệu mô phỏng, không phải ảnh chụp trực tiếp cửa sổ Vivado. Kết quả PASS cho biết các ca đã thiết kế trong testbench đạt; nó không thay thế việc kiểm thử đầy đủ trên phần cứng.
+\begin{figure}[H]\centering
+\includegraphics[width=0.98\textwidth]{hinh/06_song_vga.png}
+\caption{Dạng sóng mô phỏng các tín hiệu VGA}
+\end{figure}
+
+\section{Tổng hợp và triển khai}
+Thiết kế được tổng hợp và triển khai bằng Vivado 2026.1 cho part đã chọn. Các chỉ tiêu sau route được tổng hợp từ báo cáo công cụ trong thư mục \texttt{docs/reports}.
+\begin{table}[H]\centering
+\begin{tabular}{lr}\toprule
+\textbf{Chỉ tiêu} & \textbf{Kết quả}\\\midrule
+Slice LUT & 2.002 / 20.800\\
+Flip-flop & 466 / 41.600\\
+BRAM / DSP & 0 / 0\\
+MMCM / BUFG & 1 / 2\\
+WNS / TNS & +4,965 ns / 0 ns\\
+WHS / THS & +0,106 ns / 0 ns\\
+DRC & 0 mục vi phạm\\\bottomrule
+\end{tabular}\caption{Kết quả tổng hợp và timing sau route}\end{table}
+WNS và WHS dương cho thấy các đường nội bộ được ràng buộc trong bản build này đạt yêu cầu setup và hold. Các đầu ra VGA không được gán \texttt{set\_output\_delay} giả định cho màn hình; khả năng hiển thị thực tế được đánh giá thêm bằng thử nghiệm với Pmod và màn hình.
+
+\section{Thực nghiệm trên kit}
+Sau khi nạp bitstream, kết nối Pmod VGA và màn hình, hệ thống hiển thị giao diện chơi. Video thực nghiệm do sinh viên cung cấp cho thấy khi nhấn nút, vị trí các ô thay đổi và điểm tăng từ 92 lên 128 rồi 156. Điều này xác nhận việc hiển thị và tương tác cơ bản trên cấu hình thử nghiệm; chưa đủ để khẳng định mọi trường hợp thắng, thua và reset đã được kiểm tra thực tế.
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\textwidth]{hinh/thuc_nghiem.jpg}
+\caption{Hình trích từ video thực nghiệm trên kit và màn hình VGA}\label{fig:hardware}
+\end{figure}
+Video: \href{https://drive.google.com/drive/folders/1b9qq_TbRkavpPOBWcPFPFZh5iZwvshg1}{xem thư mục video thực nghiệm trên Google Drive}. Quyền truy cập video phụ thuộc vào cài đặt chia sẻ Google Drive.
+
+\chapter*{KẾT LUẬN}\addcontentsline{toc}{chapter}{KẾT LUẬN}
+Đề tài đã xây dựng game 2048 bằng Verilog trên Arty A7-35T, gồm điều khiển nút nhấn, xử lý dồn/gộp, tính điểm, sinh ô và hiển thị VGA. Năm nhóm testbench đã chạy đạt; thiết kế tạo được bitstream và các chỉ tiêu timing trong bản build được báo cáo đều đạt. Video thực nghiệm ghi nhận hình ảnh và thao tác chơi cơ bản trên kit.
+
+Hướng phát triển gồm kiểm tra đầy đủ bốn hướng, reset, thắng và thua trên phần cứng; thử thêm các màn hình và cáp khác nhau; bổ sung chức năng lưu điểm cao, hoàn tác hoặc hiệu ứng hiển thị. Khi thay đổi thiết kế cần chạy lại mô phỏng và kiểm tra timing trước khi nạp.
+
+\begin{thebibliography}{9}\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\bibitem{arty} Digilent, \emph{Arty A7 Reference Manual}, \url{https://digilent.com/reference/programmable-logic/arty-a7/reference-manual}.
+\bibitem{pmod} Digilent, \emph{Pmod VGA Reference Manual}, \url{https://digilent.com/reference/_media/reference/pmod/pmodvga/pmodvga_rm.pdf}.
+\bibitem{xdc} Digilent, \emph{Arty A7-35 Master XDC}, \url{https://github.com/Digilent/digilent-xdc/blob/master/Arty-A7-35-Master.xdc}.
+\bibitem{vivado} AMD, \emph{Vivado Design Suite User Guide: Logic Simulation (UG900)}, \url{https://docs.amd.com/r/en-US/ug900-vivado-logic-simulation}.
+\end{thebibliography}
+\end{document}

@@ -10,3 +10,8 @@ build/
 *.sim/
 *.hw/
 *.ip_user_files/
+*.aux
+*.lof
+*.lot
+*.out
+*.toc
