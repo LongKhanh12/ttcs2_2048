@@ -8,7 +8,8 @@
 Đồ án thiết kế game **2048** bằng Verilog, chạy trên kit Digilent Arty A7-35T và xuất hình qua Pmod VGA. Người chơi dùng các nút nhấn trên kit để di chuyển và gộp ô, hướng tới giá trị 2048.
 
 **Sinh viên:** Nguyễn Long Khánh — **MSSV:** DT070226  
-**Giảng viên hướng dẫn:** ........................................
+**Lớp:** L02  
+**Giảng viên hướng dẫn:** Nguyễn Thanh Ngọc
 
 ## Video thực nghiệm
 
