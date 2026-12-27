@@ -64,16 +64,6 @@ Kit Arty A7-35T, Digilent Pmod VGA, màn hình VGA và cáp kết nối. Nối *
 | `docs/` | Đấu nối, kết quả kiểm tra và báo cáo công cụ |
 | `bao_cao/` | Báo cáo đầy đủ, mã LaTeX, hình và đề cương |
 
-## Tạo project trong Vivado
-
-Chọn FPGA **xc7a35ticsg324-1L**, top thiết kế `arty_2048_top` và top mô phỏng `tb_top`. Có thể tạo tự động bằng Tcl Console trong Vivado:
-
-```tcl
-source {C:/duong-dan/ttcs2_2048/scripts/create_project.tcl}
-```
-
-Thay đường dẫn bằng vị trí repository thực tế. Project được tạo trong `build/vivado/`; chạy Behavioral Simulation hoặc Synthesis → Implementation → Generate Bitstream. Để tự thêm file thủ công, xem `vivado_sources/HUONG_DAN.txt`. Không thêm đồng thời bộ code gộp và các file trong `rtl/` vì trùng module.
-
 ## Kết quả
 
 - Các testbench cho khối gộp ô, điều khiển game, timing VGA, vẽ hình và top đã chạy trong mô phỏng; xem [kết quả kiểm tra](docs/validation.md).
