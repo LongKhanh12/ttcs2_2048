@@ -161,14 +161,19 @@ Các testbench tự tạo tín hiệu kích thích, so sánh đầu ra với k�
 \texttt{tb\_top} & Kiểm tra khởi động, nút, reset và độ trễ tín hiệu hiển thị.\\\bottomrule
 \end{tabularx}\caption{Các bộ kiểm thử mô phỏng}\end{table}
 \begin{figure}[H]\centering
-\includegraphics[width=0.98\textwidth]{hinh/04_song_gop_o.png}
-\caption{Dạng sóng mô phỏng kiểm tra gộp ô}\label{fig:wave}
+\includegraphics[width=\textwidth,trim=260bp 90bp 5bp 215bp,clip]{hinh/vivado_game.png}
+\caption{Dạng sóng kiểm tra gộp ô và điều khiển game trong Vivado XSim}\label{fig:wave}
 \end{figure}
-Hình~\ref{fig:wave} thể hiện các tín hiệu trong một tình huống kiểm tra gộp ô và cập nhật điểm. Các hình sóng trong báo cáo được dựng từ dữ liệu mô phỏng, không phải ảnh chụp trực tiếp cửa sổ Vivado. Kết quả PASS cho biết các ca đã thiết kế trong testbench đạt; nó không thay thế việc kiểm thử đầy đủ trên phần cứng.
+Hình~\ref{fig:wave} là phần dạng sóng được cắt từ cửa sổ Vivado XSim khi chạy \texttt{tb\_report}. Các giá trị bus đang hiển thị ở hệ thập lục phân; mỗi chữ số của \texttt{line\_in} và \texttt{line\_out} là mã số mũ của một ô. Trong khoảng đầu, đầu vào \texttt{1111} biểu diễn bốn ô 2, đầu ra \texttt{0022} biểu diễn hai ô 4 và hai ô trống; \texttt{delta} bằng 8. Tiếp theo, \texttt{0211} cho ra \texttt{0022} và điểm tăng 4, thể hiện ô 4 vừa tạo không tiếp tục gộp với ô 4 có sẵn. Trường hợp \texttt{1101} cho ra \texttt{0012}, còn \texttt{0321} giữ nguyên và \texttt{delta} bằng 0.
+
+Phần kiểm tra game của cùng testbench chủ động đặt bàn cờ thử có bốn ô 2, sau đó phát xung \texttt{move\_valid}. Trên hình, \texttt{busy} lên mức 1 trong khi FSM xử lý; sau đó điểm \texttt{score} chuyển từ 0 sang 8 và bàn cờ được cập nhật. Các biến \texttt{i} và \texttt{occupied} có giá trị X lúc đầu vì testbench chưa gán; về cuối \texttt{occupied} bằng 3 sau khi kiểm tra số ô có giá trị. Bàn cờ thử được đặt trực tiếp để tạo tình huống xác định, không phải chuỗi nước đi do người chơi nhập trên kit.
 \begin{figure}[H]\centering
-\includegraphics[width=0.98\textwidth]{hinh/06_song_vga.png}
-\caption{Dạng sóng mô phỏng các tín hiệu VGA}
+\includegraphics[width=\textwidth,trim=260bp 90bp 5bp 215bp,clip]{hinh/vivado_vga.png}
+\caption{Dạng sóng đồng bộ VGA trong Vivado XSim}\label{fig:vgawave}
 \end{figure}
+Trong Hình~\ref{fig:vgawave}, \texttt{tb\_report\_vga} đặt tọa độ gần vùng đồng bộ để quan sát nhanh: giai đoạn 1 ở hàng \texttt{y=064} (100 thập phân), giai đoạn 2 chuyển đến cuối hàng 489. Sau đó \texttt{y} lần lượt hiện \texttt{1ea} và \texttt{1eb}, tương ứng các hàng 490 và 491. \texttt{vs} xuống mức thấp trong hai hàng này, còn \texttt{hs} xuất hiện các xung thấp theo từng hàng. Thời gian thấp danh định của VS là $2\times800/25{,}2\,\text{MHz}\approx63{,}49\,\mu\text{s}$; xung HS dài $96/25{,}2\,\text{MHz}\approx3{,}81\,\mu\text{s}$. Trên ảnh, \texttt{clk} và \texttt{x} hiện thành dải dày do nhiều chuyển mức ở tỷ lệ thời gian đang chọn.
+
+Hai testbench minh họa trên có dùng phép đặt trực tiếp trạng thái nội bộ để quan sát các đoạn cần thiết; phép đặt này chỉ dùng trong mô phỏng. Testbench kiểm thử toàn khung \texttt{tb\_vga\_timing} được chạy riêng như trong Bảng trên. Kết quả PASS xác nhận các ca trong testbench đạt, không thay thế kiểm thử đầy đủ trên phần cứng.
 
 \section{Tổng hợp và triển khai}
 Thiết kế được tổng hợp và triển khai bằng Vivado 2026.1 cho part đã chọn. Các chỉ tiêu sau route được tổng hợp từ báo cáo công cụ trong thư mục \texttt{docs/reports}.

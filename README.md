@@ -84,4 +84,4 @@ Thay đường dẫn bằng vị trí repository thực tế. Project được t
 
 - [Báo cáo đầy đủ PDF](bao_cao/bao_cao_latex/main.pdf) và [nguồn LaTeX](bao_cao/bao_cao_latex/main.tex) (biên dịch bằng XeLaTeX).
 - [Đề cương PDF](bao_cao/de_cuong/DT070226-Nguyen_Long_Khanh.pdf) và [nguồn LaTeX](bao_cao/de_cuong/main.tex)
-- [Sơ đồ khối](bao_cao/hinh/01_so_do_khoi.png), [lưu đồ](bao_cao/hinh/02_luu_do_luot_di.png), hình sóng trong `bao_cao/hinh/`.
+- [Sơ đồ khối](bao_cao/hinh/01_so_do_khoi.png), [lưu đồ](bao_cao/hinh/02_luu_do_luot_di.png) và ảnh sóng Vivado trong `bao_cao/bao_cao_latex/hinh/`.
