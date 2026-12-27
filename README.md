@@ -13,7 +13,7 @@
 
 ## Video thực nghiệm
 
-[Xem thư mục video thực nghiệm trên Google Drive](https://drive.google.com/drive/folders/1b9qq_TbRkavpPOBWcPFPFZh5iZwvshg1?usp=drive_link). Quyền xem phụ thuộc vào cài đặt chia sẻ của thư mục Drive.
+<https://drive.google.com/drive/folders/1b9qq_TbRkavpPOBWcPFPFZh5iZwvshg1?usp=drive_link>
 
 ## Chức năng
 
