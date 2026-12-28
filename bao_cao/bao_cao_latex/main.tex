@@ -58,15 +58,57 @@ FPGA là mạch tích hợp có thể cấu hình sau sản xuất. Các khối 
 
 Mô tả mức truyền thanh ghi (RTL) biểu diễn dữ liệu lưu trong thanh ghi và logic xử lý giữa chúng. Ngôn ngữ Verilog mô tả cấu trúc và hành vi mạch. Trong quy trình Vivado, mã RTL được mô phỏng, tổng hợp thành tài nguyên FPGA, đặt và nối mạch, kiểm tra thời gian rồi tạo bitstream để nạp vào thiết bị. Testbench chỉ dùng cho mô phỏng, không phải mạch triển khai.
 
+
+\subsection{Các tài nguyên chính trong FPGA}
+Một thiết kế FPGA được tạo thành từ các phần tử có chức năng khác nhau. LUT thực hiện hàm logic tổ hợp dựa trên các đầu vào, còn flip-flop lưu trạng thái và cập nhật theo cạnh xung nhịp. Các khối này được liên kết thông qua mạng định tuyến có thể cấu hình. Ngoài ra, FPGA còn có bộ nhớ khối, bộ nhân chuyên dụng và mạch quản lý xung nhịp. Việc sử dụng tài nguyên nào phụ thuộc vào mã RTL và kết quả ánh xạ của công cụ tổng hợp.
+
+Trong đề tài, các phép so sánh ô, chọn địa chỉ, xử lý màu và chuyển đổi điểm chủ yếu được triển khai bằng logic tổ hợp. Bàn cờ, điểm, bộ đếm VGA và trạng thái điều khiển cần các phần tử lưu trữ. Khối MMCM tạo clock thích hợp cho việc quét VGA. Bảng kết quả sau route ở Chương 2 cho thấy bản thiết kế không sử dụng BRAM hoặc DSP; đây là kết quả của cấu hình hiện tại, không phải đặc điểm bắt buộc của mọi phiên bản game 2048.
+
+\subsection{Kit Arty A7-35T và các thành phần được sử dụng}
+Arty A7-35T là nền tảng phát triển chứa FPGA Artix-7, mạch cấp clock, giao tiếp nạp cấu hình và các đầu nối mở rộng. Với bài toán này, clock 100 MHz là đầu vào thời gian chung; bốn nút nhấn cung cấp bốn hướng di chuyển, công tắc SW0 dùng để khởi tạo lại ván chơi và bốn LED đơn cho biết trạng thái của hệ thống. Các cổng Pmod nối FPGA với mô-đun VGA bên ngoài.
+
+Cách phân chia này giúp người chơi thao tác trực tiếp trên kit và quan sát kết quả trên màn hình. Máy tính chỉ cần trong quá trình thiết kế, mô phỏng và nạp cấu hình. Sau khi FPGA được cấu hình, logic game, bộ sinh thời gian và bộ vẽ cùng hoạt động trong phần cứng.
+
+\subsection{Các bước từ RTL đến mạch thực tế}
+Trước hết, yêu cầu được phân chia thành các module với đầu vào, đầu ra và chức năng xác định. Sau khi viết Verilog, mô phỏng chức năng giúp kiểm tra thuật toán và trình tự điều khiển. Tệp ràng buộc XDC liên kết các cổng logic với chân vật lý, khai báo clock và một số ngoại lệ định thời. Bước tổng hợp ánh xạ RTL sang tài nguyên của chip; bước triển khai đặt các phần tử và định tuyến kết nối giữa chúng.
+
+Kết quả phân tích định thời cần được xem cùng với báo cáo lỗi thiết kế trước khi tạo bitstream. Việc nạp bitstream và kiểm tra trên kit bổ sung bằng chứng về khả năng hoạt động trong cấu hình thực tế. Mỗi bước kiểm tra một khía cạnh khác nhau: mô phỏng có thể bao phủ nhiều tình huống, trong khi thực nghiệm còn phụ thuộc vào việc kết nối, nguồn cấp và màn hình.
+
+
 \section{Luật chơi 2048}
 Bàn cờ gồm 16 ô, sắp thành bốn hàng và bốn cột. Mỗi lượt, người chơi chọn một trong bốn hướng. Các ô khác rỗng dồn theo hướng đó; hai ô bằng nhau kề nhau sau khi dồn được gộp thành ô có giá trị gấp đôi. Mỗi ô chỉ gộp một lần trong một lượt. Ví dụ, hàng $[2,2,2,2]$ dồn trái thành $[4,4,0,0]$, trước khi sinh ô mới. Điểm tăng bằng tổng giá trị các ô mới gộp.
 
 Sau lượt làm bàn cờ thay đổi, một ô trống nhận giá trị 2 hoặc 4. Nếu nước đi không làm thay đổi bàn cờ thì không sinh ô. Người chơi thắng khi tạo được ô 2048; thua khi bàn đầy và không còn hai ô bằng nhau kề ngang hoặc dọc. Phiên bản này dừng nhận nước đi sau khi thắng hoặc thua.
 
+
+\subsection{Ví dụ về một lượt di chuyển}
+Giả sử một hàng đang có giá trị $[2,0,2,4]$ và người chơi chọn hướng trái. Trước tiên bỏ qua ô trống để được $[2,2,4]$. Hai ô 2 được gộp thành 4 và cộng 4 điểm; ô 4 còn lại không gộp tiếp với ô vừa tạo. Hàng kết quả là $[4,4,0,0]$ trước khi thêm ô mới. Quy tắc chỉ gộp một lần giúp kết quả không phụ thuộc vào việc mạch xử lý các phép gộp nhanh hay chậm.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llr}\toprule
+\textbf{Hàng ban đầu} & \textbf{Sau khi dồn trái} & \textbf{Điểm tăng}\\\midrule
+$[2,2,2,2]$ & $[4,4,0,0]$ & 8\\
+$[2,2,4,0]$ & $[4,4,0,0]$ & 4\\
+$[2,0,2,2]$ & $[4,2,0,0]$ & 4\\
+$[2,4,8,0]$ & $[2,4,8,0]$ & 0\\\bottomrule
+\end{tabular}\caption{Một số trường hợp xử lý hàng theo hướng trái}\end{table}
+Hàng cuối không thay đổi; nếu cả bàn cờ không đổi thì lượt đó không hợp lệ và hệ thống không thêm ô mới. Điểm chỉ tăng khi thực sự có phép gộp, không tăng chỉ vì các ô dịch chuyển.
+
+
 \section{Biểu diễn dữ liệu và máy trạng thái}
 Mỗi ô lưu bằng bốn bit theo số mũ: mã 0 biểu diễn ô trống, còn mã $e>0$ biểu diễn giá trị $2^e$. Như vậy giá trị 2, 4, 8 và 2048 lần lượt được mã hóa bằng 1, 2, 3 và 11. Bàn cờ gồm 16 ô được lưu trong 64 bit; ô hàng $r$, cột $c$ có chỉ số $n=4r+c$ và chiếm \texttt{board[n*4 +: 4]}.
 
 Máy trạng thái hữu hạn (FSM) điều phối trình tự của một lượt: chờ lệnh, xử lý từng hàng hoặc cột, kiểm tra thay đổi, sinh ô mới và cập nhật kết quả. Việc tách xử lý một dòng bốn ô khỏi bộ điều khiển làm giảm sự lặp lại khi xử lý bốn hướng.
+
+
+\subsection{Tổ chức dữ liệu bàn cờ}
+Với cách mã hóa số mũ, một ô 2048 cần lưu mã 11 thay vì số nhị phân 2048. Mảng 16 ô chỉ cần $16\times4=64$ bit. Mã 0 được dành cho ô trống nên các phép so sánh ô, phát hiện ô trống và kiểm tra thắng được thực hiện trực tiếp trên mã. Khi cần cộng điểm sau gộp, phần cứng chuyển mã thành giá trị bằng phép dịch trái.
+
+Việc quy ước thứ tự ô là cần thiết vì cùng một bus 64 bit có thể được diễn giải theo nhiều chiều. Trong đề tài, các ô được đánh số theo từng hàng từ trái sang phải, bắt đầu từ hàng trên cùng. Ví dụ ô hàng 1, cột 2 có chỉ số 6 nếu đánh số từ 0 và nằm trong lát bit \texttt{board[24 +: 4]}. Khi thiết kế testbench và bộ vẽ cần dùng cùng quy ước để tránh hiển thị hoặc di chuyển sai vị trí.
+
+\subsection{Logic tổ hợp và logic tuần tự}
+Khối dồn/gộp nhận một dòng bốn ô và tạo kết quả bằng logic tổ hợp. Ngược lại, FSM, bàn cờ, điểm và bộ đếm tọa độ được cập nhật theo cạnh clock. Sự phân biệt này giúp xác định dữ liệu nào thay đổi ngay theo đầu vào và dữ liệu nào chỉ được lưu tại cạnh xung. Bộ điều khiển đưa từng dòng vào khối xử lý và lưu kết quả theo trình tự, nhờ đó dùng chung một khối dồn/gộp cho cả bốn hướng.
+
 
 \section{Giao tiếp VGA}
 VGA quét tuần tự các pixel theo hàng, sau đó lần lượt quét các hàng của khung hình. Hai tín hiệu đồng bộ HS và VS đánh dấu thời điểm đồng bộ ngang và dọc; tín hiệu màu RGB chỉ được phát trong vùng hiển thị. Các khoảng porch và đồng bộ tạo thời gian chuyển giữa các hàng và khung.
@@ -77,8 +119,30 @@ f_{\mathrm{khung}}=\frac{25\,200\,000}{800\times525}=60\ \mathrm{Hz}.
 \end{equation}
 Tín hiệu màu được xuất dưới dạng RGB444 tới Pmod VGA; mạch điện trở trên Pmod chuyển thành tín hiệu màu analog cho màn hình. Kit Arty A7 không tích hợp trực tiếp đầu nối VGA.
 
+
+\subsection{Cấu trúc một khung hình VGA}
+Ngoài vùng ảnh $640\times480$, mỗi hàng và mỗi khung còn có các khoảng không hiển thị. Bộ đếm ngang chạy qua 640 pixel ảnh, 16 chu kỳ front porch, 96 chu kỳ đồng bộ và 48 chu kỳ back porch. Theo chiều dọc, một khung gồm 480 hàng ảnh, 10 hàng front porch, 2 hàng đồng bộ và 33 hàng back porch. Tổng cộng là 800 chu kỳ mỗi hàng và 525 hàng mỗi khung.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrr}\toprule
+\textbf{Chiều} & \textbf{Hiển thị} & \textbf{Front porch} & \textbf{Sync} & \textbf{Back porch} & \textbf{Tổng}\\\midrule
+Ngang (pixel) & 640 & 16 & 96 & 48 & 800\\
+Dọc (hàng) & 480 & 10 & 2 & 33 & 525\\\bottomrule
+\end{tabular}\caption{Các khoảng thời gian quét VGA trong thiết kế}\end{table}
+Tại tần số pixel 25,2 MHz, một hàng kéo dài khoảng $31,75\,\mu\text{s}$ và một khung khoảng $16,67\,\text{ms}$. Tín hiệu đồng bộ phải đúng vị trí tương đối với vùng ảnh để màn hình nhận diện ổn định. Khi nằm ngoài vùng hiển thị, hệ thống xuất màu đen.
+
+
 \section{Đồng bộ và chống dội nút nhấn}
 Nút nhấn cơ học có thể dao động nhiều lần khi đóng hoặc mở tiếp điểm. Tín hiệu cũng không đồng bộ với clock FPGA. Thiết kế đưa tín hiệu qua hai tầng đồng bộ, sau đó yêu cầu trạng thái mới ổn định trong 252.000 chu kỳ xung 25,2 MHz, tương ứng khoảng 10 ms. Mỗi lần nhấn hợp lệ chỉ tạo một xung điều khiển, tránh phát sinh nhiều lượt khi giữ nút.
+
+
+\subsection{Cơ chế phát hiện một lần nhấn}
+Tín hiệu đầu vào đi qua hai thanh ghi \texttt{sync\_meta} và \texttt{sync\_value} trước khi được kiểm tra độ ổn định. Hai tầng này làm giảm nguy cơ lan truyền trạng thái bất định do tín hiệu thay đổi gần cạnh clock; chúng không bảo đảm loại bỏ hoàn toàn hiện tượng đó. Sau đồng bộ, bộ đếm chỉ tăng khi giá trị mới khác mức đã được công nhận. Nếu tín hiệu quay lại mức cũ trước khi đủ thời gian, bộ đếm bị xóa và quá trình xác nhận bắt đầu lại.
+
+Khi giá trị mới giữ ổn định đủ số chu kỳ, đầu ra \texttt{level} được cập nhật. Với chuyển mức từ 0 lên 1, tín hiệu \texttt{pressed} lên mức 1 trong một chu kỳ; khi nhả nút, mức được cập nhật nhưng không phát xung nhấn. Vì vậy một lần giữ nút không tạo chuỗi lệnh liên tiếp. Muốn tạo lượt tiếp theo, người chơi cần nhả nút rồi nhấn lại.
+
+Với tần số 25,2 MHz, 252.000 chu kỳ tương ứng 10 ms. Lựa chọn này tạo một khoảng chờ để lọc dao động cơ học và cũng làm đầu vào có độ trễ nhận lệnh khoảng thời gian đó. Trong kiểm thử top, tham số thời gian lọc có thể được rút ngắn để mô phỏng nhanh; điều này cần được phân biệt với cấu hình sử dụng trên kit.
+
 
 \chapter{THIẾT KẾ VÀ KIỂM CHỨNG HỆ THỐNG}
 \section{Yêu cầu và cấu trúc tổng thể}
@@ -102,6 +166,21 @@ Trong Hình~\ref{fig:block}, khối tạo clock cung cấp nhịp cho hệ thố
 \texttt{renderer\_2048} & Tạo màu nền, lưới, số, điểm và trạng thái.\\\bottomrule
 \end{tabularx}\caption{Các module chính trong thiết kế}\end{table}
 
+
+\subsection{Đặc tả đầu vào và đầu ra}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{p{3.1cm}p{2cm}Y}\toprule
+\textbf{Tín hiệu} & \textbf{Chiều} & \textbf{Ý nghĩa}\\\midrule
+\texttt{CLK100MHZ} & Vào & Clock 100 MHz trên kit.\\
+\texttt{btn[3:0]} & Vào & Nhận lệnh trái, phải, lên và xuống.\\
+\texttt{sw0} & Vào & Giữ yêu cầu khởi tạo ván mới khi ở mức 1.\\
+\texttt{led[3:0]} & Ra & Lần lượt báo khóa clock, đang xử lý, thắng và thua.\\
+\texttt{vga\_r/g/b} & Ra & Ba kênh màu, mỗi kênh 4 bit.\\
+\texttt{vga\_hs/vs} & Ra & Đồng bộ ngang và dọc cho màn hình.\\\bottomrule
+\end{tabularx}\caption{Giao diện của module mức cao nhất}\end{table}
+Các nút được lọc trước khi đưa vào bộ điều khiển. Khi nhiều xung nhấn xuất hiện đồng thời, mạch ưu tiên theo thứ tự trái, phải, lên, xuống. Trong lúc khối game bận hoặc khi ván đã kết thúc, lệnh di chuyển không được tiếp nhận. Điều này giúp tránh hai lượt cùng ghi đè lên trạng thái bàn cờ.
+
+
 \section{Kết nối phần cứng}
 Pmod VGA J1 nối cổng JB của Arty; J2 nối cổng JC, sử dụng hai cáp Pmod 2 hàng 6 chân nối thẳng. Màn hình nối với đầu VGA của Pmod. Các chân màu đỏ và xanh dương nằm trên JB; màu xanh lá và HS, VS nằm trên JC. File XDC gán chuẩn LVCMOS33 và chân cụ thể cho thiết kế.
 \begin{table}[H]\centering\small
@@ -117,6 +196,16 @@ B[3:0] & J15, K15, J18, J17 & Xanh dương qua JB\\
 HS, VS & U14, V14 & Đồng bộ qua JC\\\bottomrule
 \end{tabular}\caption{Một số chân sử dụng trên Arty A7-35T}\end{table}
 Gạt SW0 lên 1 rồi về 0 để bắt đầu ván mới. Các công tắc SW1, SW2 và SW3 chưa được dùng. Nên tắt nguồn trước khi đấu nối và kiểm tra đúng chiều chân 1 của hai cổng Pmod.
+
+
+\subsection{Vai trò của tệp ràng buộc XDC}
+Tệp XDC liên kết tên cổng trong module mức cao với chân của FPGA và đặt chuẩn điện áp LVCMOS33. Dòng \texttt{create\_clock} khai báo chu kỳ 10 ns cho đầu vào clock 100 MHz; clock do MMCM tạo được công cụ suy ra từ cấu hình khối. Nếu gán nhầm chân, thiết kế vẫn có thể mô phỏng đúng nhưng tín hiệu sẽ không đến thiết bị ngoại vi như mong muốn.
+
+Các nút và SW0 không có quan hệ pha xác định với clock. Tệp XDC chỉ loại đường từ các đầu vào này tới tầng đồng bộ thứ nhất khỏi phân tích quan hệ pha; đường từ tầng thứ nhất sang tầng thứ hai vẫn được phân tích. Ngoại lệ này không làm mất nhu cầu đồng bộ và chống dội trong RTL. Các giá trị chân và cách nối cần được đối chiếu với đúng phiên bản kit và Pmod đang sử dụng.
+
+\subsection{Các LED trạng thái}
+\texttt{led[0]} phản ánh tín hiệu khóa clock, \texttt{led[1]} báo khối game bận, \texttt{led[2]} báo thắng và \texttt{led[3]} báo thua. LED bận có thể khó quan sát bằng mắt vì các bước tính toán diễn ra trong thời gian ngắn; thời gian sinh ô mới còn phụ thuộc số lần chọn thử của bộ giả ngẫu nhiên. Có thể dùng mô phỏng để quan sát rõ hơn tín hiệu này.
+
 
 \section{Lưu đồ và thuật toán}
 \begin{figure}[H]\centering
@@ -140,6 +229,38 @@ end
 \end{lstlisting}
 Vì mỗi ô lưu số mũ, phép tăng mã lên một tương ứng nhân đôi giá trị. Phép dịch trái tính giá trị ô sau gộp để cộng vào điểm. Tham số 15 giới hạn miền biểu diễn bốn bit.
 
+
+\subsection{Máy trạng thái điều khiển lượt chơi}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{p{3cm}Y}\toprule
+\textbf{Trạng thái} & \textbf{Công việc}\\\midrule
+\texttt{S\_IDLE} & Chờ lệnh hợp lệ; sao chép bàn cờ và điểm vào vùng làm việc.\\
+\texttt{S\_ROWS} & Lần lượt đưa bốn hàng hoặc cột qua khối dồn/gộp, lưu kết quả và cộng điểm.\\
+\texttt{S\_AFTER\_ROWS} & So sánh bàn làm việc với bàn ban đầu để quyết định có cần thêm ô mới.\\
+\texttt{S\_SPAWN} & Chọn thử vị trí trống và giá trị ô; khi khởi tạo lặp lại để tạo hai ô.\\
+\texttt{S\_COMMIT} & Cập nhật bàn cờ, điểm và cờ kết thúc rồi trở về trạng thái chờ.\\\bottomrule
+\end{tabularx}\caption{Các trạng thái của bộ điều khiển game}\end{table}
+Biến \texttt{work\_board} lưu kết quả trung gian, trong khi \texttt{board} là kết quả đã được công bố. Việc tách hai bản sao giúp bộ điều khiển kiểm tra cả lượt trước khi cập nhật trạng thái chính. Trong \texttt{S\_ROWS}, mỗi chu kỳ xử lý một dòng; chỉ số địa chỉ được đổi theo hướng để đưa ô gần mép cần dồn vào cùng một đầu của khối xử lý.
+
+\subsection{Lựa chọn ô mới và điều kiện kết thúc}
+Thanh ghi dịch hồi tiếp tuyến tính 16 bit được cập nhật liên tục. Ở trạng thái sinh ô, bốn bit thấp chọn một trong 16 vị trí; bốn bit tiếp theo được kiểm tra để chọn giá trị. Nếu vị trí đã có ô hoặc giá trị chọn chưa phù hợp, mạch thử lại ở chu kỳ sau. Khi điều kiện thỏa mãn, mã 2 biểu diễn ô 4 được chọn cho một giá trị trong mười giá trị chấp nhận, còn mã 1 biểu diễn ô 2 ứng với chín giá trị còn lại. Đây là nguồn giả ngẫu nhiên xác định theo trạng thái LFSR, không phải nguồn ngẫu nhiên vật lý.
+
+Sau khi hoàn thành bàn làm việc, mạch kiểm tra từng ô: nếu có mã từ 11 trở lên thì đặt cờ thắng. Một nước đi vẫn có thể tồn tại khi có ô trống hoặc khi có hai ô bằng nhau kề ngang hoặc dọc. Nếu không thỏa các điều kiện này và chưa thắng, cờ thua được đặt. Các kiểm tra này được thực hiện trên bàn sau khi sinh ô mới, thay vì chỉ dựa vào số ô trống trước lượt.
+
+\subsection{Diễn giải một đoạn RTL}
+Đoạn sau trong \texttt{game\_2048.v} cho thấy điều kiện nhận lượt tại trạng thái chờ:
+\begin{lstlisting}
+if (move_valid && !won && !game_over) begin
+    work_board <= board;
+    work_score <= score;
+    direction <= move_dir;
+    line_index <= 0;
+    state <= S_ROWS;
+end
+\end{lstlisting}
+Tín hiệu \texttt{move\_valid} đánh dấu lệnh đã qua lọc. Khi ván chưa kết thúc, bàn cờ và điểm được sao chép vào vùng làm việc, hướng được lưu lại và bộ điều khiển bắt đầu xử lý dòng đầu tiên. Phép gán không chặn \texttt{<=} mô tả cập nhật thanh ghi tại cạnh clock.
+
+
 \section{Tạo tín hiệu và hiển thị VGA}
 Bộ đếm ngang chạy từ 0 đến 799; khi kết thúc hàng, bộ đếm dọc tăng từ 0 đến 524. Tín hiệu \texttt{active} xác định vùng ảnh, còn HS và VS tích cực ở mức thấp trong khoảng đồng bộ:
 \begin{lstlisting}
@@ -148,6 +269,18 @@ assign hs = !(x >= 656 && x < 752);
 assign vs = !(y >= 490 && y < 492);
 \end{lstlisting}
 Vùng đồng bộ ngang dài 96 chu kỳ pixel; đồng bộ dọc dài hai hàng. Bộ vẽ xác định màu nền, ô, chữ số và điểm theo tọa độ hiện tại. Dữ liệu hiển thị được chụp trong khoảng trống dọc khi khối game không bận, nhằm tránh thay đổi bàn cờ giữa một khung. Các tín hiệu RGB, HS và VS được đăng ký với cùng độ trễ một pixel.
+
+
+\subsection{Sinh xung và khởi động hệ thống}
+Đầu vào 100 MHz có chu kỳ 10 ns. MMCM chia đầu vào cho 5, nhân 31,5 và chia đầu ra cho 25, tạo clock danh định $100/5\times31,5/25=25,2$ MHz. Tín hiệu \texttt{locked} cho biết MMCM đã ổn định. Mạch khởi động giữ reset khi clock chưa khóa và nhả reset qua chuỗi thanh ghi theo clock pixel, giúp các khối đồng bộ bắt đầu làm việc sau khi clock ổn định.
+
+Khi chạy mô phỏng chức năng với định nghĩa \texttt{SIMULATION}, một mô hình clock được dùng thay cho primitive phần cứng. Mô hình này giúp chạy testbench thuận tiện, nhưng không đại diện cho toàn bộ đặc tính điện hoặc thời gian khóa thực tế của MMCM. Những đặc tính đó không được suy ra chỉ từ hình dạng sóng chức năng.
+
+\subsection{Vẽ ô, chữ số và điểm}
+Bộ vẽ nhận tọa độ hiện tại và dữ liệu đã chụp của bàn cờ. Tùy vào vùng tọa độ, logic tổ hợp chọn màu nền, vùng lưới, màu ô hoặc nét ký tự. Các chữ số và chữ cái được mã hóa bằng ma trận điểm $5\times7$; việc phóng to thực hiện bằng cách ánh xạ nhiều pixel màn hình vào cùng một điểm ký tự. Mỗi mã số mũ được ánh xạ sang màu và chuỗi số phù hợp.
+
+Điểm nội bộ được lưu bằng 32 bit. Để hiển thị sáu chữ số thập phân, bộ vẽ giới hạn giá trị hiển thị ở 999999 rồi chuyển đổi nhị phân sang BCD bằng thuật toán dịch và cộng 3. Giới hạn này áp dụng cho phần hiển thị; không có nghĩa thanh ghi điểm bên trong chỉ rộng sáu chữ số. Các đường RGB và đồng bộ được đăng ký cùng nhau để giữ sự tương ứng giữa màu và vị trí pixel.
+
 
 \section{Kiểm thử mô phỏng}
 Các testbench tự tạo tín hiệu kích thích, so sánh đầu ra với kết quả mong đợi và báo PASS khi các kiểm tra hoàn tất. Năm testbench được chạy bằng Vivado Simulator và Icarus Verilog; testbench top còn kiểm tra khởi động, chống dội và đồng bộ hiển thị. \texttt{SIMULATION} chỉ được định nghĩa cho tập mô phỏng để dùng mô hình clock, không dùng khi tổng hợp phần cứng.
@@ -175,6 +308,25 @@ Trong Hình~\ref{fig:vgawave}, \texttt{tb\_report\_vga} đặt tọa độ gần
 
 Hai testbench minh họa trên có dùng phép đặt trực tiếp trạng thái nội bộ để quan sát các đoạn cần thiết; phép đặt này chỉ dùng trong mô phỏng. Testbench kiểm thử toàn khung \texttt{tb\_vga\_timing} được chạy riêng như trong Bảng trên. Kết quả PASS xác nhận các ca trong testbench đạt, không thay thế kiểm thử đầy đủ trên phần cứng.
 
+
+\subsection{Phương pháp kiểm thử tự động}
+Một testbench gồm khối tạo tín hiệu vào, thiết kế cần kiểm tra và phần so sánh kết quả. Trong \texttt{tb\_move\_2048}, mô hình tham chiếu tự dồn các ô khác rỗng rồi xét từng cặp, sau đó so sánh cả dòng đầu ra lẫn điểm tăng với RTL. Bốn vòng lặp tạo mọi tổ hợp của 12 mã từ ô trống đến ô 2048, tương ứng $12^4=20.736$ trường hợp. Kết quả PASS chỉ được đưa ra khi các trường hợp này hoàn tất mà không có sai lệch.
+
+Các testbench còn lại kiểm tra bộ điều khiển, timing, bộ vẽ và tích hợp. Với testbench timing, số pixel hoạt động mong đợi bằng $640\times480=307.200$ trên tổng 420.000 chu kỳ của một khung. So sánh tự động hữu ích khi cần lặp lại nhiều tình huống; hình dạng sóng giúp giải thích nguyên nhân và thứ tự sự kiện ở một số tình huống cụ thể. Hai loại bằng chứng này bổ sung cho nhau.
+
+\subsection{Các trường hợp cần quan sát}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\textwidth}{p{3.8cm}Y}\toprule
+\textbf{Tình huống} & \textbf{Kết quả cần kiểm tra}\\\midrule
+Lượt không đổi & Bàn cờ và điểm giữ nguyên; không sinh ô mới.\\
+Hai cặp bằng nhau & Mỗi cặp gộp một lần, tổng điểm bằng tổng hai ô mới.\\
+Giữ nút & Sau một lần nhấn hợp lệ không phát liên tục nhiều lệnh.\\
+Đủ một khung VGA & Tọa độ quay về đầu khung; vùng ảnh, HS và VS đúng khoảng.\\
+Kết thúc ván & Trạng thái thắng hoặc thua được cập nhật; không nhận lượt tiếp.\\\bottomrule
+\end{tabularx}\caption{Ví dụ về các tình huống kiểm thử chức năng}\end{table}
+Trong mô phỏng, giá trị X thường biểu thị tín hiệu chưa được khởi tạo hoặc chưa xác định. Đối với biến phụ của testbench, X trước thời điểm gán có thể không ảnh hưởng đến kết quả; đối với đầu ra cần kiểm tra, cần xác định nguyên nhân trước khi kết luận. Không thể kết luận toàn bộ thiết kế đúng chỉ vì một đoạn sóng có vẻ hợp lý.
+
+
 \section{Tổng hợp và triển khai}
 Thiết kế được tổng hợp và triển khai bằng Vivado 2026.1 cho part đã chọn. Các chỉ tiêu sau route được tổng hợp từ báo cáo công cụ trong thư mục \texttt{docs/reports}.
 \begin{table}[H]\centering
@@ -190,12 +342,31 @@ DRC & 0 mục vi phạm\\\bottomrule
 \end{tabular}\caption{Kết quả tổng hợp và timing sau route}\end{table}
 WNS và WHS dương cho thấy các đường nội bộ được ràng buộc trong bản build này đạt yêu cầu setup và hold. Các đầu ra VGA không được gán \texttt{set\_output\_delay} giả định cho màn hình; khả năng hiển thị thực tế được đánh giá thêm bằng thử nghiệm với Pmod và màn hình.
 
+
+\subsection{Phân tích tài nguyên và định thời}
+Từ số liệu sau route, tỷ lệ LUT được sử dụng là $2002/20800\approx9,63\%$; tỷ lệ flip-flop là $466/41600\approx1,12\%$. Các tỷ lệ này chỉ mô tả bản thiết kế, thiết bị và tùy chọn triển khai đang xét. Chúng không phản ánh trực tiếp mức tiêu thụ công suất, và cũng không cho biết từng module chiếm bao nhiêu tài nguyên nếu chưa xem báo cáo phân cấp.
+
+WNS là độ dư nhỏ nhất của các đường được kiểm tra setup; WHS là độ dư nhỏ nhất của các đường được kiểm tra hold. Giá trị dương trong báo cáo cho thấy các đường được xét đạt giới hạn tương ứng trong bản triển khai này. Cần đọc cùng các ngoại lệ và các đường chưa có ràng buộc đầu ra: kết quả đó không phải phép đo trực tiếp độ ổn định của từng màn hình VGA.
+
+\subsection{Quy trình kiểm tra trên phần cứng}
+Trước khi cấp nguồn, đối chiếu chiều và vị trí của hai cáp giữa kit với Pmod VGA. Sau khi kết nối màn hình, cấp nguồn, nạp bitstream đúng cho Arty A7-35T và chờ clock ổn định. Gạt SW0 lên rồi xuống để bắt đầu ván; dùng bốn nút để kiểm tra từng hướng, quan sát bàn cờ và điểm. Có thể đối chiếu LED khóa clock nếu màn hình chưa hiển thị.
+
+Nếu không thấy hình, cần kiểm tra lại nguồn, đầu vào màn hình, chiều cáp, đúng cổng JB/JC, bitstream và ánh xạ chân. Nếu hình hiển thị nhưng nước đi không đúng, nên tách kiểm tra đầu vào nút, hướng đã gán và thuật toán game. Những bước này là hướng dẫn kiểm tra; không mặc định rằng tất cả tình huống đã được thực nghiệm thành công.
+
+
 \section{Thực nghiệm trên kit}
 Sau khi nạp bitstream, kết nối Pmod VGA và màn hình, hệ thống hiển thị giao diện chơi. Video thực nghiệm do sinh viên cung cấp cho thấy khi nhấn nút, vị trí các ô thay đổi và điểm tăng từ 92 lên 128 rồi 156. Điều này xác nhận việc hiển thị và tương tác cơ bản trên cấu hình thử nghiệm; chưa đủ để khẳng định mọi trường hợp thắng, thua và reset đã được kiểm tra thực tế.
 \begin{figure}[H]\centering
 \includegraphics[width=0.9\textwidth]{hinh/thuc_nghiem.jpg}
 \caption{Hình thực nghiệm trên kit và màn hình VGA}\label{fig:hardware}
 \end{figure}
+
+
+\section{Đánh giá và giới hạn}
+Kết quả mô phỏng cho phép đánh giá các trường hợp đã lập trình trong testbench, còn kết quả triển khai cho biết tài nguyên và định thời của một bản build cụ thể. Hình thực nghiệm xác nhận cấu hình đã hiển thị được giao diện và tương tác cơ bản. Các kết quả này có phạm vi khác nhau nên cần được trình bày riêng khi đánh giá hệ thống.
+
+Thiết kế hiện chưa có chức năng lưu điểm cao sau khi mất nguồn hoặc hoàn tác lượt đi. Bộ sinh ô dùng LFSR nên chuỗi giá trị có tính xác định theo trạng thái khởi tạo và thời điểm thao tác. Việc kiểm tra thêm trạng thái thắng, thua, reset và nhiều tổ hợp màn hình trên kit sẽ giúp đánh giá đầy đủ hơn khả năng sử dụng trong thực tế.
+
 
 \chapter*{KẾT LUẬN}\addcontentsline{toc}{chapter}{KẾT LUẬN}
 Đề tài đã xây dựng game 2048 bằng Verilog trên Arty A7-35T, gồm điều khiển nút nhấn, xử lý dồn/gộp, tính điểm, sinh ô và hiển thị VGA. Năm nhóm testbench đã chạy đạt; thiết kế tạo được bitstream và các chỉ tiêu timing trong bản build được báo cáo đều đạt. Video thực nghiệm ghi nhận hình ảnh và thao tác chơi cơ bản trên kit.
